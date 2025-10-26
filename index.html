@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>kommandant20 - Interactive Rain/Code Theme</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Define the primary accent color as a clean pink */
+        :root {
+            --primary-pink: #ec4899; /* Tailwind Pink 500 */
+        }
+
+        /* --- VIDEO BACKGROUND CONTAINER (z-index: -5) --- */
+        .video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -5; /* Farthest back */
+        }
+
+        /* Video element styling and increased blur */
+        #video-background {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translate(-50%, -50%);
+            /* Blur applied to make it blend with the background */
+            filter: blur(5px); 
+            object-fit: cover;
+        }
+
+        /* --- INTERACTIVE CANVAS BACKGROUND (z-index: -3) --- */
+        #rain-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Greatly reduced opacity to let the video shine through */
+            background-color: rgba(0, 0, 0, 0.05); 
+            z-index: -3; /* Above the video (-5) */
+        }
+        
+        /* The separate .overlay element was removed to increase overall brightness. */
+        /* --- END BACKGROUND STYLING --- */
+
+
+        /* Stronger Text glow for 3D/Animated look, now using Pink/White */
+        .glow-text {
+            /* Sharper glow for cleaner look */
+            text-shadow: 
+                0 0 5px rgba(255, 255, 255, 0.9),
+                0 0 15px var(--primary-pink),
+                0 0 30px rgba(255, 100, 150, 0.8);
+        }
+        /* Subtle glow for subheadings */
+        .glow-text-subtle {
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Volume slider styling (custom track and thumb) */
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px; 
+            height: 16px;
+            background: var(--primary-pink);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--primary-pink);
+        }
+        
+        .track-button {
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        .track-button.playing {
+            border: 2px solid var(--primary-pink); /* Highlight the playing track */
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary-pink);
+        }
+
+        /* Ensure main content is centered when visible */
+        #main-content {
+            min-height: 100vh;
+        }
+
+        /* Style for the typing cursor effect */
+        .typing-cursor {
+            display: inline-block;
+            width: 3px;
+            height: 1.5em; /* Height relative to font size */
+            margin-left: 2px;
+            background-color: var(--primary-pink);
+            vertical-align: middle;
+            animation: blink 0.7s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-black antialiased text-white overflow-hidden font-sans">
+
+    <!-- 1. VIDEO BACKGROUND CONTAINER (z-index: -5) -->
+    <div class="video-container">
+        <video id="video-background" 
+               loop 
+               muted 
+               autoplay 
+               playsinline 
+               src="https://github.com/alameen67/hghgfhgfhfg/raw/refs/heads/main/ud.mp4"
+               onerror="console.error('Video failed to load from the URL.')">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+
+    <!-- 2. INTERACTIVE RAIN/CODE BACKGROUND CANVAS (z-index: -3) -->
+    <canvas id="rain-canvas"></canvas>
+
+    <!-- 3. ENTRY SCREEN (Click to Enter) -->
+    <div id="entry-screen" class="fixed inset-0 bg-black bg-opacity-80 flex flex-col justify-center items-center z-50 cursor-pointer transition-opacity duration-1000">
+
+        <!-- Title: "kommandant20" - Pink Glow, Wide Tracking -->
+        <h1 class="text-8xl md:text-[7rem] font-extrabold tracking-widest leading-none text-white glow-text">
+            kommandant20
+        </h1>
+        
+        <!-- Click to Enter Text with pulse animation -->
+        <p class="text-2xl text-gray-300 mt-8 animate-pulse font-medium">
+            click to enter 🖱️
+        </p>
+    </div>
+
+    <!-- 4. MAIN CONTENT (Hidden initially, shown after entry) -->
+    <div id="main-content" class="hidden relative z-10 p-4 w-full text-center flex flex-col justify-center items-center">
+
+        <!-- Persistent Title for the main view -->
+        <h1 class="text-6xl md:text-7xl font-extrabold tracking-widest leading-none mt-20 text-white glow-text">
+            kommandant20
+        </h1>
+        
+        <!-- DYNAMIC TEXT BELOW TITLE (Now uses typing effect) -->
+        <p class="text-xl md:text-2xl font-semibold mt-4 mb-12 text-pink-400 glow-text-subtle h-8">
+            <span id="dynamic-subtitle"></span>
+            <!-- Typing cursor for the clean write-out effect -->
+            <span id="typing-cursor" class="typing-cursor"></span>
+        </p>
+        
+        <!-- --- MUSIC PLAYER SECTION (Pink Accents) --- -->
+        <div id="music-player" class="w-full max-w-xl mx-auto backdrop-blur-md bg-white/5 p-4 md:p-6 rounded-xl shadow-2xl border border-pink-700/50">
+            <h2 class="text-xl font-semibold mb-6 text-pink-400 glow-text-subtle tracking-wide uppercase">
+                Musik Selection
+            </h2>
+            
+            <!-- Global Volume Controls -->
+            <div id="volume-controls" class="mb-6 flex items-center justify-center space-x-4">
+                <span class="text-gray-400 text-sm">Leiser</span>
+                <input type="range" id="volume-slider" min="0" max="100" value="50" class="w-2/3 h-1 rounded-full cursor-pointer transition-all duration-300 appearance-none bg-pink-700/50">
+                <span class="text-gray-400 text-sm">Lauter</span>
+            </div>
+            
+            <!-- Track List -->
+            <div id="track-list" class="space-y-3">
+                <!-- Tracks will be injected here by JavaScript -->
+            </div>
+            
+            <!-- Hidden Audio Player Element -->
+            <audio id="audio-player" class="hidden"></audio>
+        </div>
+    </div>
+    
+    <!-- FOOTER/COPYRIGHT -->
+    <footer class="absolute bottom-4 text-xs text-gray-400 opacity-70 z-10 w-full text-center">
+        <p>Copyright &copy; 2024 kommandant20</p>
+    </footer>
+
+    <!-- 5. JAVASCRIPT FOR EFFECTS AND PLAYER -->
+    <script>
+        const tracks = [
+            {
+                id: 1,
+                title: "SPACE! (Super Slowed)",
+                icon: "https://github.com/alameen67/lnflerknjflksdfsdf/blob/main/ab67616d0000b273e759075e32c8ae68ff7e79cc.jpg?raw=true",
+                url: "https://github.com/alameen67/lnflerknjflksdfsdf/raw/refs/heads/main/SPACE!%20(Super%20Slowed).mp3"
+            },
+            {
+                id: 2,
+                title: "Erika",
+                icon: "https://github.com/alameen67/lnflerknjflksdfsdf/blob/main/ab67616d00001e020ce555540b417e978eca17f7.jpg?raw=true",
+                url: "https://github.com/alameen67/lnflerknjflksdfsdf/raw/refs/heads/main/Erika%20-%20German%20soldier%20song.mp3"
+            },
+            {
+                id: 3,
+                title: "Die ganze Kompanie",
+                icon: "https://github.com/alameen67/lnflerknjflksdfsdf/blob/main/ab67616d00001e0270a553d469160bf27dbc3924.jpg?raw=true",
+                url: "https://github.com/alameen67/lnflerknjflksdfsdf/raw/refs/heads/main/Die%20ganze%20Kompanie%20%5BGerman%20soldier%20song%5D%5B+English%20translation%5D.mp3"
+            }
+        ];
+
+        let currentTrackId = null;
+        let isReady = false;
+
+        // --- DYNAMIC TEXT LOGIC (New Typing Effect) ---
+        const subtitles = [
+            "Im Full DTC On EAC",
+            "Hitler Did Nothing Wrong.",
+            "Kill All Niggers And Jews"
+        ];
+        let subtitleIndex = 0;
+        const subtitleElement = document.getElementById('dynamic-subtitle');
+        const cursorElement = document.getElementById('typing-cursor');
+        let typingTimeout;
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                subtitleElement.textContent += text.charAt(i);
+                typingTimeout = setTimeout(() => typeWriter(text, i + 1), 50); // Typing speed
+            } else {
+                // Pause for 2 seconds after finishing
+                cursorElement.style.opacity = '0'; // Hide cursor after typing
+                setTimeout(() => {
+                    cursorElement.style.opacity = '1'; // Show cursor before next phrase
+                    subtitleIndex = (subtitleIndex + 1) % subtitles.length;
+                    subtitleElement.textContent = ''; // Clear text
+                    updateSubtitle(); // Start the next phrase
+                }, 2000); 
+            }
+        }
+
+        function updateSubtitle() {
+            if (typingTimeout) clearTimeout(typingTimeout);
+            const currentText = subtitles[subtitleIndex];
+            typeWriter(currentText, 0);
+        }
+
+        // --- CANVAS RAIN/CODE EFFECT LOGIC ---
+        const canvas = document.getElementById('rain-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let mouseX = 0;
+        let mouseY = 0;
+
+        // Particle constructor for the falling code
+        class Particle {
+            constructor() {
+                this.reset();
+                this.x = Math.random() * width; // Initial random X
+            }
+            
+            reset() {
+                this.y = -Math.random() * height; // Start above the screen
+                this.z = Math.random() * 20; // Depth for size variation
+                this.speed = (5 + this.z * 0.5) * 0.15; // Slower speed for clean look
+                this.size = 1 + this.z / 10;
+                this.opacity = 0.4 + Math.random() * 0.6; // Slightly higher base opacity
+                this.color = (Math.random() < 0.5) ? 'rgba(255, 255, 255, ' : 'rgba(236, 72, 153, '; // Pink or White (Pink 500)
+            }
+
+            update() {
+                this.y += this.speed;
+
+                // Parallax shift based on mouse X position
+                // Calculate difference between mouse X and center X
+                const dx = (mouseX - width / 2) * 0.0005; // Small multiplier for subtle effect
+                this.x += dx * this.z; 
+
+                if (this.y > height) {
+                    this.reset();
+                    // Reset X near where it disappeared, to maintain flow continuity
+                    this.x = (this.x + width) % width; 
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color + this.opacity + ')';
+                ctx.fill();
+            }
+        }
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            
+            // Particle count is 300 for a denser effect ("more rain")
+            const maxParticles = 300; 
+
+            if (particles.length < maxParticles) {
+                particles = [];
+                for (let i = 0; i < maxParticles; i++) { 
+                    particles.push(new Particle());
+                }
+            }
+        }
+
+        function animateRain() {
+            // Clears the canvas completely each frame for a SHARP, CLEAN particle look (no tails)
+            ctx.clearRect(0, 0, width, height); 
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+            requestAnimationFrame(animateRain);
+        }
+
+        function handleMouseMove(e) {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        }
+
+        // --- MUSIC PLAYER INITIALIZATION & LOGIC (Unchanged) ---
+        function initializeMusicPlayer() {
+            if (isReady) return;
+
+            const audioPlayer = document.getElementById('audio-player');
+            const volumeSlider = document.getElementById('volume-slider');
+            const trackListContainer = document.getElementById('track-list');
+            
+            isReady = true;
+
+            // Start dynamic text cycle
+            updateSubtitle(); 
+
+            // --- VOLUME CONTROL ---
+            audioPlayer.volume = volumeSlider.value / 100;
+            
+            volumeSlider.addEventListener('input', () => {
+                audioPlayer.volume = volumeSlider.value / 100;
+            });
+
+            // --- TRACK LIST RENDERING ---
+            trackListContainer.innerHTML = tracks.map(track => `
+                <div id="track-${track.id}" 
+                     class="track-button flex items-center p-3 rounded-lg bg-gray-900/40 hover:bg-gray-800/60 cursor-pointer transition-all duration-300"
+                     data-track-id="${track.id}">
+                    
+                    <img src="${track.icon}" 
+                         alt="${track.title} Icon" 
+                         class="w-10 h-10 rounded-lg mr-4 object-cover border border-pink-500/50"
+                         onerror="this.onerror=null;this.src='https://placehold.co/40x40/1f2937/ec4899?text=ICON';">
+                    
+                    <span class="flex-grow text-left font-light text-gray-100">${track.title}</span>
+                    
+                    <div class="w-6 h-6 ml-2 flex items-center justify-center">
+                        <!-- Play/Pause Icon Placeholder (using inline SVG for cleanliness) -->
+                        <svg class="w-4 h-4 text-pink-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                </div>
+            `).join('');
+
+            // --- PLAYBACK LOGIC ---
+            function updateTrackHighlight(id) {
+                document.querySelectorAll('.track-button').forEach(btn => {
+                    btn.classList.remove('playing');
+                });
+                if (id !== null) {
+                    document.getElementById(`track-${id}`).classList.add('playing');
+                }
+            }
+
+            trackListContainer.addEventListener('click', (e) => {
+                const trackButton = e.target.closest('.track-button');
+                if (!trackButton) return;
+
+                const trackId = parseInt(trackButton.dataset.trackId);
+                const track = tracks.find(t => t.id === trackId);
+                if (currentTrackId === trackId) {
+                    // If the same track is clicked, toggle play/pause
+                    if (audioPlayer.paused) {
+                        audioPlayer.play().catch(e => console.error("Play failed:", e));
+                    } else {
+                        audioPlayer.pause();
+                    }
+                } else {
+                    // Switch to a new track and play
+                    audioPlayer.src = track.url;
+                    currentTrackId = trackId;
+                    audioPlayer.play().catch(e => console.error("Play failed:", e));
+                    updateTrackHighlight(currentTrackId);
+                }
+            });
+
+            // Update highlight when playback state changes
+            audioPlayer.addEventListener('play', () => {
+                updateTrackHighlight(currentTrackId);
+            });
+            audioPlayer.addEventListener('pause', () => {
+                updateTrackHighlight(null);
+            });
+            audioPlayer.addEventListener('ended', () => {
+                updateTrackHighlight(null);
+                currentTrackId = null;
+            });
+        }
+
+        // --- ENTRY GATE / INITIALIZATION LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const entryScreen = document.getElementById('entry-screen');
+            const mainContent = document.getElementById('main-content');
+            const video = document.getElementById('video-background'); // Get the video element
+            
+            // Initialize Canvas and start animation
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            document.addEventListener('mousemove', handleMouseMove);
+            animateRain();
+
+            // Attempt to start video playback (must be done on DOMContentLoaded)
+            video.play().catch(error => {
+                console.warn("Video autoplay was prevented and will start after user interaction:", error);
+            });
+
+            // Handle the click event on the entry screen
+            entryScreen.addEventListener('click', () => {
+                // Ensure video plays on first user click
+                video.play().catch(e => console.warn("Video playback started on click failed:", e));
+
+                // Initialize the music player and dynamic text
+                initializeMusicPlayer(); 
+                
+                // 1. Hide the entry screen by fading opacity
+                entryScreen.style.opacity = '0';
+                
+                // 2. After the 1-second transition, remove it from the DOM flow
+                setTimeout(() => {
+                    entryScreen.remove(); 
+                    
+                    // 3. Show the main content
+                    mainContent.classList.remove('hidden');
+                    mainContent.classList.add('min-h-screen'); 
+                }, 1000); 
+            });
+        });
+    </script>
+</body>
+</html>
